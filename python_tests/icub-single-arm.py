@@ -13,7 +13,7 @@ def main():
     """ Option structs """
     dt = 0.05
     ocpParams = {
-            'H': 250,
+            'H': 50,
             'r': 1,
             'q': 7
             }
