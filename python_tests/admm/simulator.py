@@ -27,13 +27,13 @@ def main():
     print(f'Initial x {x0}\n')
 
     # prob2.admm_solve(x0 - xf)
-    T = .10
+    T = 1
     N = int(T/dt)
     t = np.linspace(0, T, N+1)
     x = x0
     for i in range(N):
         # u = prob1.solve_f(x - xf)
-        u = prob2.admm_solve(x - xf)
+        u = prob2.admm_solve_f(x - xf)
         # print(u)
         x_next = prob1.system_step(x, u + uf)
         x = x_next
