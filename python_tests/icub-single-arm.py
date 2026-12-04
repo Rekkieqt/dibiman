@@ -43,7 +43,7 @@ def main():
     uref = pin.rnea(model, data, qref, v0, v0)
     xref = np.concatenate((qref, v0), axis=0)
 
-    T = 8
+    T = 10
     N = int(T/dt)
     t = np.linspace(0, T, N+1)
     x = [None] * (N + 1)
