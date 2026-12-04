@@ -56,12 +56,6 @@ def centralized_ss(n, A, B, Am, Bm):
     A_ = np.vstack((A_act, BmAm))
     return A_, B_
 
-def sparsify_ca(M: np.ndarray) -> ca.DM:
-    """Convert a dense numpy array to a CasADi DM with structural sparsity."""
-    rows, cols = np.nonzero(M)
-    sp = ca.Sparsity.triplet(M.shape[0], M.shape[1], rows.tolist(), cols.tolist())
-    return ca.DM(sp, M[rows, cols].tolist())
-
 def sparsify_sp(M: np.ndarray) -> sp.csr_matrix:
     """Convert a dense numpy array to a sparse CSR matrix with structural sparsity."""
     rows, cols = np.nonzero(M)

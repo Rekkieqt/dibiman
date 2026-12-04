@@ -42,7 +42,7 @@ class ADMMProb(CentralizedProb):
         nz = self.nx_mass * (H + 1)
         nu = self.nu_actuator * H
 
-        A_ = ca.DM(A - ca.DM.eye(nx))
+        A_ = ca.sparsify(ca.DM(A - ca.DM.eye(nx)))
         B_ = ca.DM(B)
         Am_ = ca.DM(Am)
         Bm_ = ca.DM(Bm)
