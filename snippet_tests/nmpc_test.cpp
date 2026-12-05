@@ -217,7 +217,7 @@ class fatrop::OcpAbstractTpl<RobotManipulator> : public RobotModel
             blasfeo_gese_wrap(res->m, res->n, 0.0, res, 0, 0);
 
             // B.T
-            blasfeo_diare_wrap(nq, 1.f, res, 0, nq); 
+            blasfeo_diare_wrap(nq, dt_, res, 0, nq); 
             // A.T
             blasfeo_diare_wrap(nq, 1.f, res, nx, 0); 
             blasfeo_diare_wrap(nq, dt_, res, nx + nq, 0); 
@@ -368,7 +368,7 @@ class fatrop::OcpAbstractTpl<RobotManipulator> : public RobotModel
             for (int i = 0; i < nq; ++i)
             {
                 res[i] = -states_kp1[i] + states_k[i] + dt_ * states_k[i + nq];
-                res[i + nq] = -states_kp1[i + nq] + states_k[i + nq] + inputs_k[i];
+                res[i + nq] = -states_kp1[i + nq] + states_k[i + nq] + dt_ * inputs_k[i];
             }
             return 0;
         }
@@ -399,7 +399,6 @@ class fatrop::OcpAbstractTpl<RobotManipulator> : public RobotModel
                     res[nq + i] = _s_vel.toVector()[i]; // - _vel_ref[i]; // vel_ref uncreated yet
                 }
             }
-
             if (k == 0)
             {
                 for (int i = 0; i < nq; ++i)

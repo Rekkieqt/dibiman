@@ -34,6 +34,8 @@ target_include_directories(dibiman
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
+# target_compile_options(dibiman PUBLIC
+#     $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -O3>)
 
 # Define install targets
 set(INSTALL_TARGETS dibiman)

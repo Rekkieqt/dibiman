@@ -290,8 +290,6 @@ main(int argc, char **argv)
 
     std::cout << "Initiating\n\n";
     
-    Time::delay(5);
-
     for (int i = 0; ; i++) {
 
         right_encoders->getEncoders(q_arr);
@@ -300,8 +298,8 @@ main(int argc, char **argv)
         x << q, v;
         x *= to_pi;
         tau = man.solve(x);
-        std::cout << "State: " << x.transpose() << "\n\n";
-        std::cout << "Torque: " << tau.transpose() << "\n\n";
+        // std::cout << "State: " << x.transpose() << "\n\n";
+        // std::cout << "Torque: " << tau.transpose() << "\n\n";
 
         bool ok = right_torqueControl->setRefTorques(model.nv, joint_idx_arr, tau_arr);
         if (!ok) return 1;
@@ -309,7 +307,7 @@ main(int argc, char **argv)
         static double timestamp;
         const size_t ft_dim = 6;
 
-        Time::delay(0.05);
+        // Time::delay(0.01);
 
         pinocchio::forwardKinematics(model, data, q * to_pi);
         pinocchio::updateFramePlacements(model, data);

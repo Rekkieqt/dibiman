@@ -17,7 +17,7 @@ export YARP_QUIET=1
 GAZEBO_WORLD_PATH="$DIBIMAN_ROOT/gazebo/grasp-world/grasp-world.sdf"
 LEFT_ARM_DOT_INI_PATH="$DIBIMAN_ROOT/conf/left_arm.ini"
 RIGHT_ARM_DOT_INI_PATH="$DIBIMAN_ROOT/conf/right_arm.ini"
-BINARY_PATH="$DIBIMAN_ROOT/build/gazebo_simulations/gz-cub-bim"
+BINARY_PATH="$DIBIMAN_ROOT/build/gazebo_simulations/gz-cub-single"
 
 # Start servers
 export GZ_SIM_RESOURCE_PATH=$GZ_SIM_RESOURCE_PATH:$DIBIMAN_ROOT/gazebo

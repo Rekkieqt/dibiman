@@ -101,23 +101,7 @@ namespace dibiman {
             xref(nv + nv),
             uref(nv)
 
-        {
-            // x0.setZero();
-            // xref.setZero();
-            // uref.setZero();
-        }
-
-        // double* q0 = nullptr;
-        // double* v0 = nullptr;
-        // double* uref = nullptr;
-        // double* qref = nullptr;
-        // double* vref = nullptr;
-        
-        // size_t n_dim = 0; /* keep track of alloc size */
-
-        // ``~armTargetParams() {
-        // ``    delete[] q0, v0, uref, qref, vref;
-        // ``}
+        {}
     };
 
     inline casadi::DM eigenToDM(const Eigen::VectorXd& vec)

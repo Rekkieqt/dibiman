@@ -10,6 +10,9 @@ namespace dibiman {
     class TrajectoryGenerator{
         pinocchio::SE3 initial_X;
         pinocchio::SE3 final_X;
+
+        pinocchio::Motion error_twist;
+
         double final_T;
         double elapsed_time;
 

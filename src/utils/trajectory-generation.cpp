@@ -37,7 +37,7 @@ TrajectoryGenerator::s_twist(const double& dt)
 {
     double t = dt + elapsed_time;
     t = (t > final_T) ? final_T : t;
-    pinocchio::Motion error_twist = pinocchio::log6(initial_X.actInv(final_X));
+    // pinocchio::Motion error_twist = pinocchio::log6(initial_X.actInv(final_X));
     pinocchio::SE3 Xs = initial_X * pinocchio::exp6(error_twist * st(t));
     // dXds = Xs * error_twist * d_st(t);
     return Xs.act(error_twist) * d_st(t);
@@ -49,5 +49,6 @@ TrajectoryGenerator::setData(const pinocchio::SE3 & iX, const pinocchio::SE3 & f
     initial_X = iX;
     final_X = fX;
     final_T = fT;
+    error_twist = pinocchio::log6(initial_X.actInv(final_X));
     elapsed_time = 0;
 }

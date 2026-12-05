@@ -55,19 +55,19 @@ Index DecentralizedOcp::get_nu(const Index k) const
 
 Index DecentralizedOcp::get_ng(const Index k) const
 {
-    int ng = nv;
-    /*
-     * if (k == 0) return ng + nx;
-     * if (k < _K - 1)
-     * {
-     *     if (_trajectory_control) ng += twist_t;
-     *     return ng;
-     * }
-     * else return twist_t;
-     */
-    if (k == 0)     return nv + nx + (_trajectory_control ? twist_t : 0);
-    if (k < _K - 1) return nv + (_trajectory_control ? twist_t : 0);
-    else return 0;
+    const fatrop::Index twist_size = _trajectory_control ? twist_t : 0;
+    if (k == 0)
+    {
+        return twist_size + nx + nv;
+    }
+    else if (k == _K - 1)
+    {
+        return 0;
+    }
+    else
+    {
+        return twist_size + nv;
+    }
 };
 
 Index DecentralizedOcp::get_ng_ineq(const Index k) const { return 0; };
@@ -172,6 +172,7 @@ Index DecentralizedOcp::eval_Ggt(const Scalar *inputs_k, const Scalar *states_k,
      * dh/dtau = 0
      * dh/duk = 0
      */
+    if (k == _K - 1) return 0;
 
     const int thread_id = omp_get_thread_num();
     const pinocchio::Model & _model = _model_pool->getModels()[(size_t)thread_id];
@@ -182,7 +183,6 @@ Index DecentralizedOcp::eval_Ggt(const Scalar *inputs_k, const Scalar *states_k,
     Map<const VectorXd> _a  (inputs_k, nq);
 
     /* the Jacobian of equality constraints hk(uk, xk) is transposed when packed into res */
-    fatrop::Index g_offset = 0;
     /* row offsets for the variables ->
      * column offsets depend on the size of the equality constraints h1, h2, ... , hn.
      * a = 0
@@ -190,47 +190,35 @@ Index DecentralizedOcp::eval_Ggt(const Scalar *inputs_k, const Scalar *states_k,
      * q = 2*nv;
      * v = 3*nv;
      * nv = nq always for this problem */
-    if (k < _K - 1)
+    pinocchio::computeRNEADerivatives(_model, _data, _q, _v, _a);
+    pinocchio::make_symmetric(_data.M);
+    /// \note The results are stored in data.dtau_dq, data.dtau_dv and data.M which respectively
+    /// correspond
+    ///          to the partial derivatives of the joint torque vector with respect to the joint
+    ///          configuration, velocity and acceleration. As for pinocchio::crba, only the upper
+    ///          triangular part of data.M is filled.
+    blasfeo_gese_wrap(res->m, res->n, 0.0, res, 0, 0);
+    blasfeo_pack_dmat(_data.M.rows(), _data.M.cols(), _data.M.data(), _data.M.outerStride(), res, 0, 0); // 0 on the column is the g_offset
+    blasfeo_diare_wrap(nq, -1.f, res, nq, 0);
+    blasfeo_pack_tran_dmat(_data.dtau_dq.rows(), _data.dtau_dq.cols(), _data.dtau_dq.data(), _data.dtau_dq.outerStride(), res, nx, 0);
+    blasfeo_pack_tran_dmat(_data.dtau_dv.rows(), _data.dtau_dv.cols(), _data.dtau_dv.data(), _data.dtau_dv.outerStride(), res, nx + nq, 0);
+
+    fatrop::Index offset = nv;
+    if (_trajectory_control) // if ((k > 0) && _trajectory_control)
     {
-        pinocchio::computeRNEADerivatives(_model, _data, _q, _v, _a);
-        pinocchio::make_symmetric(_data.M);
-        /// \note The results are stored in data.dtau_dq, data.dtau_dv and data.M which respectively
-        /// correspond
-        ///          to the partial derivatives of the joint torque vector with respect to the joint
-        ///          configuration, velocity and acceleration. As for pinocchio::crba, only the upper
-        ///          triangular part of data.M is filled.
-        blasfeo_gese_wrap(res->m, res->n, 0.0, res, 0, 0);
-        blasfeo_pack_dmat(_data.M.rows(), _data.M.cols(), _data.M.data(), _data.M.outerStride(), res, 0, g_offset); // 0 on the column is the g_offset
-        blasfeo_diare_wrap(nq, -1.f, res, nq, g_offset);
-        blasfeo_pack_tran_dmat(_data.dtau_dq.rows(), _data.dtau_dq.cols(), _data.dtau_dq.data(), _data.dtau_dq.outerStride(), res, nx, g_offset);
-        blasfeo_pack_tran_dmat(_data.dtau_dv.rows(), _data.dtau_dv.cols(), _data.dtau_dv.data(), _data.dtau_dv.outerStride(), res, nx + nq, g_offset);
-        g_offset += nv;
-        if (_trajectory_control) // if ((k > 0) && _trajectory_control)
-        {
-            dibiman::SpatialTwistDerivatives & _v_data = _twist_derivatives_pool[(size_t)thread_id];
-            _v_data.setZero();
-            /* Needs to be called after rnea derivatives or after forwardKinematics derivatives */
-            pinocchio::getFrameVelocityDerivatives(_model, _data, _ee_frame_idx, pinocchio::WORLD, _v_data.dq, _v_data.dv);
-            blasfeo_pack_tran_dmat(_v_data.dq.rows(), _v_data.dq.cols(), _v_data.dq.data(), _v_data.dq.outerStride(), res, nx, g_offset);
-            blasfeo_pack_tran_dmat(_v_data.dv.rows(), _v_data.dv.cols(), _v_data.dv.data(), _v_data.dv.outerStride(), res, nx + nv, g_offset);
-            g_offset += twist_t;
-        }
-        if (k == 0) // else if (k == 0)
-        {
-            blasfeo_diare_wrap(nx, 1.f, res, nx, g_offset);
-        }
+        dibiman::SpatialTwistDerivatives & _v_data = _twist_derivatives_pool[(size_t)thread_id];
+        _v_data.setZero();
+        /* Needs to be called after rnea derivatives or after forwardKinematics derivatives */
+        pinocchio::getFrameVelocityDerivatives(_model, _data, _ee_frame_idx, pinocchio::WORLD, _v_data.dq, _v_data.dv);
+        blasfeo_pack_tran_dmat(_v_data.dq.rows(), _v_data.dq.cols(), _v_data.dq.data(), _v_data.dq.outerStride(), res, nx, offset);
+        blasfeo_pack_tran_dmat(_v_data.dv.rows(), _v_data.dv.cols(), _v_data.dv.data(), _v_data.dv.outerStride(), res, nx + nv, offset);
+        offset += twist_t;
     }
-    //else if (_trajectory_control)
-    //{
-    //    pinocchio::computeForwardKinematicsDerivatives(_model, _data, _q, _v);
-    //    dibiman::SpatialTwistDerivatives & _v_data = _twist_derivatives_pool[(size_t)thread_id];
-    //    _v_data.setZero();
-    //    /* Needs to be called after rnea(_model, _data, _q, _v, _a) or after forwardKinematics(_model, _data, _q, _v) */
-    //    pinocchio::getFrameVelocityDerivatives(_model, _data, _ee_frame_idx, pinocchio::WORLD, _v_data.dq, _v_data.dv);
-    //    blasfeo_gese_wrap(res->m, res->n, 0.0, res, 0, 0);
-    //    blasfeo_pack_tran_dmat(_v_data.dq.rows(), _v_data.dq.cols(), _v_data.dq.data(), _v_data.dq.outerStride(), res, 0, g_offset);
-    //    blasfeo_pack_tran_dmat(_v_data.dv.rows(), _v_data.dv.cols(), _v_data.dv.data(), _v_data.dv.outerStride(), res, nv, g_offset);
-    //}
+    if (k == 0)
+    {
+        blasfeo_diare_wrap(nx, 1.f, res, nx, offset);
+    }
+    
     return 0;
 }
 Index DecentralizedOcp::eval_b(const Scalar *states_kp1, const Scalar *inputs_k, const Scalar *states_k,
@@ -245,55 +233,49 @@ Index DecentralizedOcp::eval_b(const Scalar *states_kp1, const Scalar *inputs_k,
 }
 Index DecentralizedOcp::eval_g(const Scalar *inputs_k, const Scalar *states_k, Scalar *res, const Index k)
 {
+
+    if (k == _K - 1) return 0;
+
     const int thread_id = omp_get_thread_num();
     const pinocchio::Model & _model = _model_pool->getModels()[(size_t)thread_id];
     pinocchio::Data & _data = _model_pool->getDatas()[(size_t)thread_id];
     pinocchio::Motion & _twist = _twist_pool[(size_t)thread_id];
 
-    fatrop::Index g_offset = 0;
-    Map<const VectorXd> _q  (states_k, nq);
-    Map<const VectorXd> _v  (states_k + nv, nv);
-    Map<const VectorXd> _a  (inputs_k, nv);
-    if (k < _K - 1)
+    Map<const VectorXd> _q    (states_k, nq);
+    Map<const VectorXd> _v    (states_k + nv, nv);
+    Map<const VectorXd> _a    (inputs_k, nv);
+    // Map<const VectorXd> _tau  (inputs_k + nv, nv);
+    pinocchio::rnea(_model, _data, _q, _v, _a);
+
+    // Map<VectorXd>(res, nv) = _data.tau - _tau;
+    for (int i = 0; i < nq; ++i)
     {
-        pinocchio::rnea(_model, _data, _q, _v, _a);
+        res[i] = _data.tau[i] - inputs_k[nq + i];
+    }
+    fatrop::Index offset = nv;
+    // offset += nv;
+    if (_trajectory_control) // if ((k > 0) && _trajectory_control)
+    {
+        _twist = pinocchio::getFrameVelocity(_model, _data, _ee_frame_idx, pinocchio::WORLD);
+        // const pinocchio::Motion _twist_err = _twist - _traj->s_twist(_dt * k);
+        // Map<VectorXd>(res + offset, twist_t) = _twist.toVector();
+        for (int i = 0; i < twist_t; ++i)
+        {
+            res[offset + i] = _twist.toVector()[i];
+            // res[nq + i] = _twist.toVector()[i] - _ref_twist.toVector()[i]; // - _twist_ref[i]; // vel_ref uncreated yet
+        }
+        offset += twist_t;
+    }
+
+    if (k == 0)
+    {
+        // Map<VectorXd>(res + offset, nx) = Map<const VectorXd>(states_k, nx) - x0;
         for (int i = 0; i < nq; ++i)
         {
-            res[i] = _data.tau[i] - inputs_k[nq + i];
+            res[offset + i] = states_k[i] - x0[i]; // - q0
+            res[offset + nv + i] = states_k[i + nv] - x0[i + nv]; // - v0
         }
-        g_offset += nv;
-        if (_trajectory_control) // if ((k > 0) && _trajectory_control)
-        {
-            _twist = pinocchio::getFrameVelocity(_model, _data, _ee_frame_idx, pinocchio::WORLD);
-            const pinocchio::Motion _twist_err = _twist - _traj->s_twist(_dt * k);
-            for (int i = 0; i < twist_t; ++i)
-            {
-                res[g_offset + i] = _twist_err.toVector()[i];
-                // res[nq + i] = _twist.toVector()[i] - _ref_twist.toVector()[i]; // - _twist_ref[i]; // vel_ref uncreated yet
-            }
-            g_offset += twist_t;
-        }
-        if (k == 0) // else if (k == 0)
-        {
-            for (int i = 0; i < nq; ++i)
-            {
-                res[g_offset + i] = states_k[i] - x0[i]; // - q0
-                res[g_offset + nv + i] = states_k[i + nv] - x0[i + nv]; // - v0
-            }
-        }
-        return 0;
     }
-    // else if (_trajectory_control)
-    // {
-    //     pinocchio::forwardKinematics(_model, _data, _q, _v);
-    //     _twist = pinocchio::getFrameVelocity(_model, _data, _ee_frame_idx, pinocchio::WORLD);
-    //     const pinocchio::Motion _twist_err = _twist - _traj->s_twist(_dt * k);
-    //     for (int i = 0; i < twist_t; ++i)
-    //     {
-    //         res[i] = _twist_err.toVector()[i];
-    //         // res[nq + i] = _twist.toVector()[i] - _ref_twist.toVector()[i]; // - _twist_ref[i]; // vel_ref uncreated yet
-    //     }
-    // }
     return 0;
 };
 Index DecentralizedOcp::eval_rq(const Scalar *objective_scale, const Scalar *inputs_k, const Scalar *states_k,
@@ -387,7 +369,7 @@ Index DecentralizedOcp::get_initial_uk(Scalar *uk, const Index k) const
     // Eigen::VectorXd & q0 = x0.head(nq);
     // Eigen::VectorXd & v0 = x0.tail(nv);
     // pinocchio::rnea(_model, _data, q0, v0, v0);
-    for (int i = 0; i < nv; ++i) uk[nv + i] = uref[nv + i];
+    // for (int i = 0; i < nv; ++i) uk[nv + i] = uref[nv + i];
     return 0;
 };
 }
