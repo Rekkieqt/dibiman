@@ -257,7 +257,7 @@ Index DecentralizedOcp::eval_g(const Scalar *inputs_k, const Scalar *states_k, S
     if (_trajectory_control) // if ((k > 0) && _trajectory_control)
     {
         _twist = pinocchio::getFrameVelocity(_model, _data, _ee_frame_idx, pinocchio::WORLD);
-        // const pinocchio::Motion _twist_err = _twist - _traj->s_twist(_dt * k);
+        // const pinocchio::Motion _twist_err = _twist; // - _traj->s_twist(_dt * k);
         // Map<VectorXd>(res + offset, twist_t) = _twist.toVector();
         for (int i = 0; i < twist_t; ++i)
         {

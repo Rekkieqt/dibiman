@@ -36,14 +36,16 @@ namespace dibiman {
         fatrop::Scalar q_K; /* Terminal state cost */
         fatrop::Scalar v_K; /* Terminal state cost */
 
-        OcpCosts() :
-            x_k(1),
-            q_k(1),
-            v_k(1),
-            u_k(1),
-            x_K(10),
-            v_K(10)
-        {}
+        OcpCosts();
+
+        // OcpCosts() :
+        //     x_k(1),
+        //     q_k(1),
+        //     v_k(1),
+        //     u_k(1),
+        //     x_K(10),
+        //     v_K(10)
+        // {}
 
     };
 
@@ -53,16 +55,17 @@ namespace dibiman {
 
         SpatialTwistDerivatives() = default;
 
-        SpatialTwistDerivatives(const int & nv) :
-            dq(6, nv),
-            dv(6, nv)
-        {}
+        SpatialTwistDerivatives(const int &);
+        // SpatialTwistDerivatives(const int & nv) :
+        //     dq(6, nv),
+        //     dv(6, nv)
+        // {}
 
-        void setZero(void)
-        {
-            dq.setZero();
-            dv.setZero();
-        }
+        void setZero(void);
+        // {
+        //     dq.setZero();
+        //     dv.setZero();
+        // }
     };
 
     struct RNEASecondOrderDerivatives {
@@ -73,20 +76,22 @@ namespace dibiman {
 
         RNEASecondOrderDerivatives() = default;
 
-        RNEASecondOrderDerivatives(const int nv) :
-            qq(nv, nv),
-            qv(nv, nv),
-            vv(nv, nv),
-            aq(nv, nv)
-        {}
+        RNEASecondOrderDerivatives(const int);
 
-        void setZero(void)
-        {
-            qq.setZero();
-            qv.setZero();
-            vv.setZero();
-            aq.setZero();
-        }
+        // RNEASecondOrderDerivatives(const int nv) :
+        //     qq(nv, nv),
+        //     qv(nv, nv),
+        //     vv(nv, nv),
+        //     aq(nv, nv)
+        // {}
+
+        void setZero(void);
+        // {
+        //     qq.setZero();
+        //     qv.setZero();
+        //     vv.setZero();
+        //     aq.setZero();
+        // }
     };
 
     struct armTargetParams {
@@ -95,13 +100,13 @@ namespace dibiman {
         Eigen::VectorXd uref;
 
         armTargetParams() = default;
+        armTargetParams(int);
 
-        armTargetParams(int nv)
-            : x0(nv + nv),
-            xref(nv + nv),
-            uref(nv)
-
-        {}
+        // armTargetParams(int nv) : 
+        //     x0(nv + nv),
+        //     xref(nv + nv),
+        //     uref(nv)
+        // {}
     };
 
     inline casadi::DM eigenToDM(const Eigen::VectorXd& vec)

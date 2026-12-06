@@ -83,9 +83,12 @@ main()
     Eigen::VectorXd qref = pinocchio::randomConfiguration(model);
 
     man.setRef(qref);
-    man.setTraj(q, qref, 10);
+    man.setTraj(q, qref, 15);
 
-    std::cout << man.traj->s_twist(0) << "\n\n";
+    for (int i = 0; i < 5; i++)
+    {
+        std::cout << man.traj->s_twist(i * dt) << "\n\n";
+    }
     std::cout << getFrameVelocity(model, data, ee_idx, pinocchio::WORLD) << "\n\n";
 
     x << q, v;
